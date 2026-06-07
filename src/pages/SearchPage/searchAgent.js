@@ -1,49 +1,24 @@
-export const AGENT_GREETING = {
-  role: 'agent',
-  text: 'Hola, soy Moovi. Contame qué mood tenés o qué querés ver y te armo una selección.',
-};
+import { getAgentBundle } from '../../i18n/content/agent/index.js';
 
-export const VOICE_SUGGESTIONS = [
-  {
-    id: 'anime',
-    label: 'Algo de anime',
-    query: 'anime',
-    response:
-      'Perfecto: te dejo Demon Slayer y One Piece. Son de los más buscados en anime.',
-  },
-  {
-    id: 'terror',
-    label: 'Terror para hoy',
-    query: 'terror',
-    response:
-      'Para un plan intenso: Stranger Things y The Walking Dead encajan muy bien.',
-  },
-  {
-    id: 'drama',
-    label: 'Drama histórico',
-    query: 'drama',
-    response: 'The Crown y Vikingos son excelentes si te gusta el drama histórico.',
-  },
-  {
-    id: 'corto',
-    label: 'Algo corto',
-    query: 'whiplash',
-    response: 'Whiplash es ideal si querés una película contundente y sin maratón.',
-  },
-];
+export function getAgentGreeting(language) {
+  const bundle = getAgentBundle(language);
+  return { role: 'agent', text: bundle.greeting };
+}
 
-export const VOICE_DEMO_PROMPT = {
-  label: 'Quiero una serie de suspenso',
-  query: 'suspenso',
-  response:
-    'Stranger Things es mi primera recomendación: mezcla misterio, nostalgia y mucho suspenso.',
-};
+export function getVoiceSuggestions(language) {
+  return getAgentBundle(language).suggestions;
+}
 
-export function getAgentResponse(userText) {
+export function getVoiceDemoPrompt(language) {
+  return getAgentBundle(language).demoPrompt;
+}
+
+export function getAgentResponse(userText, language) {
+  const bundle = getAgentBundle(language);
   const q = userText.trim().toLowerCase();
   if (!q) return null;
 
-  const matched = VOICE_SUGGESTIONS.find(
+  const matched = bundle.suggestions.find(
     (item) =>
       q.includes(item.id) ||
       q.includes(item.query) ||
@@ -55,13 +30,14 @@ export function getAgentResponse(userText) {
     return { query: matched.query, response: matched.response, label: userText.trim() };
   }
 
-  if (q.includes('suspenso') || q.includes('misterio')) {
-    return { query: 'suspenso', response: VOICE_DEMO_PROMPT.response, label: userText.trim() };
+  if (q.includes('suspenso') || q.includes('mystery') || q.includes('suspense') || q.includes('悬疑')) {
+    const demo = bundle.demoPrompt;
+    return { query: demo.query, response: demo.response, label: userText.trim() };
   }
 
   return {
     query: q,
-    response: `Entendido. Te muestro lo que encontré para "${userText.trim()}".`,
+    response: bundle.fallbackResponse.replace('{{query}}', userText.trim()),
     label: userText.trim(),
   };
 }

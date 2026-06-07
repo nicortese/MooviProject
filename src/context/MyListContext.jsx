@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { getMovieById } from '../data/movies';
+import { useI18n } from './I18nContext';
+import { localizeMovie } from '../i18n/content/localizeMovie';
 
 const STORAGE_KEY = 'moovi-my-list';
 const DEFAULT_IDS = ['stranger-things', 'the-crown', 'demon-slayer'];
@@ -22,6 +24,7 @@ function writeList(ids) {
 const MyListContext = createContext(null);
 
 export function MyListProvider({ children }) {
+  const { language } = useI18n();
   const [listIds, setListIds] = useState(readList);
 
   const persist = useCallback((next) => {
@@ -43,8 +46,14 @@ export function MyListProvider({ children }) {
   );
 
   const listMovies = useMemo(
-    () => listIds.map(getMovieById).filter(Boolean),
-    [listIds]
+    () =>
+      listIds
+        .map((id) => {
+          const movie = getMovieById(id);
+          return movie ? localizeMovie(movie, language) : null;
+        })
+        .filter(Boolean),
+    [listIds, language]
   );
 
   const value = useMemo(

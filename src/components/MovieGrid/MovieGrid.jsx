@@ -5,7 +5,9 @@ export function MovieGrid({ movies }) {
   return (
     <div className={styles.grid}>
       {movies.map((movie) => (
-        <MovieCard key={movie.id} movie={movie} />
+        <div key={movie.id} className={styles.cell}>
+          <MovieCard movie={movie} />
+        </div>
       ))}
     </div>
   );

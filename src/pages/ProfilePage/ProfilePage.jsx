@@ -1,45 +1,73 @@
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useNotifications } from '../../context/NotificationsContext';
 import {
   FiBell,
   FiBookmark,
   FiChevronRight,
   FiHelpCircle,
   FiLogOut,
-  FiMoon,
   FiSettings,
-  FiSun,
   FiUser,
 } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeContext';
+import { useUserProfile } from '../../context/UserProfileContext';
+import { useI18n } from '../../context/I18nContext';
 import styles from './ProfilePage.module.css';
-
-const MENU_GROUPS = [
-  {
-    title: 'Mi contenido',
-    items: [
-      { label: 'Listas', to: '/mi-lista', icon: FiBookmark, description: 'Lo que guardaste para ver' },
-    ],
-  },
-  {
-    title: 'Cuenta',
-    items: [
-      { label: 'Configuración', to: '#', icon: FiSettings, description: 'Preferencias y notificaciones' },
-      { label: 'Cuenta', to: '#', icon: FiUser, description: 'Datos personales y plan' },
-    ],
-  },
-  {
-    title: 'Soporte',
-    items: [
-      { label: 'Ayuda', to: '#', icon: FiHelpCircle, description: 'Preguntas frecuentes y contacto' },
-    ],
-  },
-];
 
 export function ProfilePage() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const { logout } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
+  const { unreadCount } = useNotifications();
+  const { profile } = useUserProfile();
+
+  const planLabel = profile.plan === 'premium' ? t('plan.premium') : t('plan.free');
+
+  const menuGroups = useMemo(
+    () => [
+      {
+        title: t('profile.menu.content'),
+        items: [
+          {
+            label: t('profile.menu.lists'),
+            to: '/mi-lista',
+            icon: FiBookmark,
+            description: t('profile.menu.listsDesc'),
+          },
+        ],
+      },
+      {
+        title: t('profile.menu.account'),
+        items: [
+          {
+            label: t('profile.menu.settings'),
+            to: '/perfil/configuracion',
+            icon: FiSettings,
+            description: t('profile.menu.settingsDesc'),
+          },
+          {
+            label: t('profile.menu.accountPage'),
+            to: '/perfil/cuenta',
+            icon: FiUser,
+            description: t('profile.menu.accountDesc'),
+          },
+        ],
+      },
+      {
+        title: t('profile.menu.support'),
+        items: [
+          {
+            label: t('profile.menu.help'),
+            to: '/perfil/ayuda',
+            icon: FiHelpCircle,
+            description: t('profile.menu.helpDesc'),
+          },
+        ],
+      },
+    ],
+    [t]
+  );
 
   const handleLogout = () => {
     logout();
@@ -49,24 +77,24 @@ export function ProfilePage() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.headerTitle}>Perfil</h1>
+        <h1 className={styles.headerTitle}>{t('profile.title')}</h1>
         <div className={styles.headerActions}>
-          <button
-            type="button"
+          <Link
+            to="/notificaciones"
             className={styles.iconBtn}
-            onClick={toggleTheme}
-            aria-label={isDark ? 'Activar modo claro' : 'Activar modo oscuro'}
+            aria-label={
+              unreadCount > 0
+                ? t('profile.notificationsUnread', { count: unreadCount })
+                : t('profile.notifications')
+            }
           >
-            {isDark ? <FiSun aria-hidden /> : <FiMoon aria-hidden />}
-          </button>
-          <button type="button" className={styles.iconBtn} aria-label="Notificaciones">
             <FiBell aria-hidden />
-            <span className={styles.bellDot} aria-hidden />
-          </button>
+            {unreadCount > 0 && <span className={styles.bellDot} aria-hidden />}
+          </Link>
         </div>
       </header>
 
-      <section className={styles.profileCard} aria-label="Información del usuario">
+      <section className={styles.profileCard} aria-label={t('profile.userInfo')}>
         <div className={styles.avatarWrap}>
           <img
             src="https://images.unsplash.com/photo-1534809027765-8fe8317e8a58?w=200&h=200&fit=crop"
@@ -75,21 +103,21 @@ export function ProfilePage() {
           />
         </div>
         <div className={styles.profileInfo}>
-          <h2 className={styles.name}>María González</h2>
-          <p className={styles.email}>maria.gonzalez@email.com</p>
-          <span className={styles.planBadge}>Plan Premium</span>
+          <h2 className={styles.name}>{profile.name}</h2>
+          <p className={styles.email}>{profile.email}</p>
+          <span className={styles.planBadge}>{planLabel}</span>
         </div>
       </section>
 
       <div className={styles.menuGroups}>
-        {MENU_GROUPS.map((group) => (
+        {menuGroups.map((group) => (
           <section key={group.title} className={styles.menuGroup}>
             <h3 className={styles.groupTitle}>{group.title}</h3>
             <nav className={styles.menuCard} aria-label={group.title}>
               {group.items.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Link key={item.label} to={item.to} className={styles.menuItem}>
+                  <Link key={item.to} to={item.to} className={styles.menuItem}>
                     <span className={styles.menuIcon} aria-hidden>
                       <Icon />
                     </span>
@@ -108,7 +136,7 @@ export function ProfilePage() {
 
       <button type="button" className={styles.logout} onClick={handleLogout}>
         <FiLogOut aria-hidden />
-        Cerrar sesión
+        {t('profile.logout')}
       </button>
     </div>
   );

@@ -1,15 +1,18 @@
+import { useI18n } from '../../context/I18nContext';
 import styles from './ContentTabs.module.css';
 
-const TABS = [
-  { id: 'novedades', label: 'Novedades' },
-  { id: 'recientes', label: 'Recien agregadas' },
-  { id: 'populares', label: 'Populares' },
+const TAB_KEYS = [
+  { id: 'novedades', labelKey: 'contentTabs.new' },
+  { id: 'recientes', labelKey: 'contentTabs.recent' },
+  { id: 'populares', labelKey: 'contentTabs.popular' },
 ];
 
 export function ContentTabs({ active, onChange }) {
+  const { t } = useI18n();
+
   return (
     <div className={styles.tabs} role="tablist">
-      {TABS.map((tab) => (
+      {TAB_KEYS.map((tab) => (
         <button
           key={tab.id}
           type="button"
@@ -18,7 +21,7 @@ export function ContentTabs({ active, onChange }) {
           className={`${styles.tab} ${active === tab.id ? styles.active : ''}`}
           onClick={() => onChange(tab.id)}
         >
-          {tab.label}
+          {t(tab.labelKey)}
         </button>
       ))}
     </div>

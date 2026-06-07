@@ -3,37 +3,63 @@ import { PageHeader } from '../../components/PageHeader/PageHeader';
 import { SearchBar } from '../../components/SearchBar/SearchBar';
 import { VoiceSearchAgent } from '../../components/VoiceSearchAgent/VoiceSearchAgent';
 import { MovieGrid } from '../../components/MovieGrid/MovieGrid';
-import { movies, popularNow, sortByPopularityNow } from '../../data/movies';
+import { useAppSettings } from '../../context/AppSettingsContext';
+import { useI18n } from '../../context/I18nContext';
+import { usePlatformFilteredCatalog } from '../../hooks/usePlatformFilteredCatalog';
+import { sortByPopularityNow } from '../../data/movies';
+import { addSearchQuery, readSearchHistory } from '../../utils/searchHistory';
 import {
-  AGENT_GREETING,
-  VOICE_DEMO_PROMPT,
-  VOICE_SUGGESTIONS,
+  getAgentGreeting,
   getAgentResponse,
+  getVoiceDemoPrompt,
+  getVoiceSuggestions,
 } from './searchAgent';
 import styles from './SearchPage.module.css';
 
-function filterMovies(query) {
-  const q = query.trim().toLowerCase();
-  if (!q) return popularNow;
-  return sortByPopularityNow(
-    movies.filter(
-      (m) =>
-        m.title.toLowerCase().includes(q) ||
-        m.genre?.toLowerCase().includes(q) ||
-        m.synopsis?.toLowerCase().includes(q)
-    )
-  );
-}
-
 export function SearchPage() {
+  const { t, language } = useI18n();
+  const { movies, popularNow } = usePlatformFilteredCatalog();
+  const { settings } = useAppSettings();
   const [search, setSearch] = useState('');
+  const [recentSearches, setRecentSearches] = useState(readSearchHistory);
   const [agentOpen, setAgentOpen] = useState(false);
   const [agentStatus, setAgentStatus] = useState('idle');
-  const [messages, setMessages] = useState([AGENT_GREETING]);
+  const [messages, setMessages] = useState(() => [getAgentGreeting(language)]);
   const [transcript, setTranscript] = useState('');
   const timersRef = useRef([]);
 
-  const filtered = useMemo(() => filterMovies(search), [search]);
+  const voiceSuggestions = useMemo(() => getVoiceSuggestions(language), [language]);
+  const voiceDemoPrompt = useMemo(() => getVoiceDemoPrompt(language), [language]);
+
+  useEffect(() => {
+    setMessages([getAgentGreeting(language)]);
+  }, [language]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let list = !q
+      ? popularNow
+      : sortByPopularityNow(
+          movies.filter(
+            (m) =>
+              m.title.toLowerCase().includes(q) ||
+              m.genre?.toLowerCase().includes(q) ||
+              m.synopsis?.toLowerCase().includes(q)
+          )
+        );
+
+    return list;
+  }, [search, movies, popularNow]);
+
+  useEffect(() => {
+    if (!settings.saveSearchHistory) return undefined;
+    const timer = setTimeout(() => {
+      if (search.trim().length >= 2) {
+        setRecentSearches(addSearchQuery(search));
+      }
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [search, settings.saveSearchHistory]);
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach(clearTimeout);
@@ -42,15 +68,21 @@ export function SearchPage() {
 
   useEffect(() => () => clearTimers(), [clearTimers]);
 
-  const resolveAgentReply = useCallback((prompt) => {
-    const label = prompt.label ?? prompt;
-    const response =
-      prompt.response ?? getAgentResponse(typeof prompt === 'string' ? prompt : label)?.response;
-    const query =
-      prompt.query ?? getAgentResponse(typeof prompt === 'string' ? prompt : label)?.query ?? label;
+  const resolveAgentReply = useCallback(
+    (prompt) => {
+      const label = prompt.label ?? prompt;
+      const response =
+        prompt.response ??
+        getAgentResponse(typeof prompt === 'string' ? prompt : label, language)?.response;
+      const query =
+        prompt.query ??
+        getAgentResponse(typeof prompt === 'string' ? prompt : label, language)?.query ??
+        label;
 
-    return { label, response, query };
-  }, []);
+      return { label, response, query };
+    },
+    [language]
+  );
 
   const finishAgentTurn = useCallback(
     (prompt) => {
@@ -93,12 +125,12 @@ export function SearchPage() {
       return;
     }
     if (agentStatus !== 'idle') return;
-    runVoiceFlow(VOICE_DEMO_PROMPT);
-  }, [agentStatus, clearTimers, runVoiceFlow]);
+    runVoiceFlow(voiceDemoPrompt);
+  }, [agentStatus, clearTimers, runVoiceFlow, voiceDemoPrompt]);
 
   const handleSendMessage = useCallback(
     (text) => {
-      const reply = getAgentResponse(text);
+      const reply = getAgentResponse(text, language);
       if (!reply) return;
 
       clearTimers();
@@ -111,7 +143,7 @@ export function SearchPage() {
         )
       );
     },
-    [clearTimers, finishAgentTurn]
+    [clearTimers, finishAgentTurn, language]
   );
 
   const handleSuggestion = useCallback(
@@ -133,10 +165,10 @@ export function SearchPage() {
   }, [agentStatus, clearTimers]);
 
   const resultsTitle = search.trim()
-    ? 'Resultados'
+    ? t('search.results')
     : agentOpen && messages.length > 1
-      ? 'Para vos'
-      : 'Explorá el catálogo';
+      ? t('search.forYou')
+      : t('search.explore');
 
   return (
     <div className={styles.page}>
@@ -146,10 +178,27 @@ export function SearchPage() {
         <SearchBar
           value={search}
           onChange={setSearch}
-          placeholder="Películas, series, género…"
+          placeholder={t('search.placeholder')}
           onAgentClick={toggleAgent}
           agentOpen={agentOpen}
         />
+        {!search.trim() && settings.saveSearchHistory && recentSearches.length > 0 && (
+          <div className={styles.recent} aria-label={t('search.recentAria')}>
+            <p className={styles.recentLabel}>{t('search.recent')}</p>
+            <div className={styles.recentChips}>
+              {recentSearches.map((term) => (
+                <button
+                  key={term}
+                  type="button"
+                  className={styles.recentChip}
+                  onClick={() => setSearch(term)}
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {agentOpen && (
@@ -157,7 +206,7 @@ export function SearchPage() {
           status={agentStatus}
           messages={messages}
           transcript={transcript}
-          suggestions={VOICE_SUGGESTIONS}
+          suggestions={voiceSuggestions}
           onClose={() => setAgentOpen(false)}
           onListen={handleListen}
           onSuggestion={handleSuggestion}
@@ -170,9 +219,7 @@ export function SearchPage() {
           {resultsTitle}
         </h2>
         {filtered.length === 0 ? (
-          <p className={styles.empty}>
-            No encontramos títulos con esa búsqueda. Probá con el agente o otro término.
-          </p>
+          <p className={styles.empty}>{t('search.empty')}</p>
         ) : (
           <MovieGrid movies={filtered} />
         )}

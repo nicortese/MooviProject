@@ -1,16 +1,17 @@
 import { NavLink } from 'react-router-dom';
 import { FiHome, FiSearch, FiUser } from 'react-icons/fi';
 import { FlameIcon } from '../icons/FlameIcon';
+import { useI18n } from '../../context/I18nContext';
 import styles from './BottomNav.module.css';
 
 const HOME_PATHS = ['/home', '/novedades'];
 const PROFILE_PATHS = ['/perfil', '/mi-lista'];
 
-const tabs = [
-  { to: '/home', label: 'Inicio', icon: FiHome },
-  { to: '/buscar', label: 'Buscar', icon: FiSearch },
-  { to: '/tendencia', label: 'Tendencia', icon: FlameIcon },
-  { to: '/perfil', label: 'Perfil', icon: FiUser },
+const TAB_KEYS = [
+  { to: '/home', labelKey: 'nav.home', icon: FiHome },
+  { to: '/buscar', labelKey: 'nav.search', icon: FiSearch },
+  { to: '/tendencia', labelKey: 'nav.trending', icon: FlameIcon },
+  { to: '/perfil', labelKey: 'nav.profile', icon: FiUser },
 ];
 
 function isHomeActive({ pathname }) {
@@ -18,9 +19,11 @@ function isHomeActive({ pathname }) {
 }
 
 export function BottomNav() {
+  const { t } = useI18n();
+
   return (
-    <nav className={styles.nav} aria-label="Navegación principal">
-      {tabs.map(({ to, label, icon: Icon }) => (
+    <nav className={styles.nav} aria-label={t('nav.main')}>
+      {TAB_KEYS.map(({ to, labelKey, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
@@ -35,7 +38,7 @@ export function BottomNav() {
           }
         >
           <Icon className={styles.icon} aria-hidden />
-          <span className={styles.label}>{label}</span>
+          <span className={styles.label}>{t(labelKey)}</span>
         </NavLink>
       ))}
     </nav>

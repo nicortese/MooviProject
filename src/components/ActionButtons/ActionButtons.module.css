@@ -34,15 +34,9 @@
   color: var(--color-bg);
 }
 
-.netflixN {
+.platformGroup {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  background: var(--color-netflix);
-  font-size: 10px;
-  font-weight: 800;
-  border-radius: 2px;
+  gap: 4px;
   margin-left: 2px;
 }

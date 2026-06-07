@@ -29,6 +29,7 @@
 .iconBtn {
   position: relative;
   border: none;
+  text-decoration: none;
   background: var(--color-icon-btn-bg);
   width: 44px;
   height: 44px;

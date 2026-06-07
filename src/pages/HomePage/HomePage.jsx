@@ -3,14 +3,20 @@ import { PageHeader } from '../../components/PageHeader/PageHeader';
 import { MovieCarousel } from '../../components/MovieCarousel/MovieCarousel';
 import { ContentTabs } from '../../components/ContentTabs/ContentTabs';
 import { MovieGrid } from '../../components/MovieGrid/MovieGrid';
-import { movies, popularNow, tabFilters } from '../../data/movies';
+import { useI18n } from '../../context/I18nContext';
+import { usePlatformFilteredCatalog } from '../../hooks/usePlatformFilteredCatalog';
+import { tabFilters } from '../../data/movies';
 import styles from './HomePage.module.css';
 
 export function HomePage({ variant = 'home' }) {
+  const { t } = useI18n();
+  const { movies: localizedMovies, popularNow } = usePlatformFilteredCatalog();
   const [activeTab, setActiveTab] = useState('novedades');
 
-  const popular = useMemo(() => popularNow, []);
-  const tabbed = useMemo(() => tabFilters[activeTab](movies), [activeTab]);
+  const tabbed = useMemo(
+    () => tabFilters[activeTab](localizedMovies),
+    [activeTab, localizedMovies]
+  );
 
   if (variant === 'tabs') {
     return (
@@ -27,9 +33,9 @@ export function HomePage({ variant = 'home' }) {
       <PageHeader />
       <section className={styles.section} aria-labelledby="popular-heading">
         <h2 id="popular-heading" className={styles.sectionTitle}>
-          Populares
+          {t('home.popular')}
         </h2>
-        <MovieCarousel movies={popular} fill />
+        <MovieCarousel movies={popularNow} fill />
       </section>
     </div>
   );

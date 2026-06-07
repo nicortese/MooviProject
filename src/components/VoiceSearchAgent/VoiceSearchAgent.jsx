@@ -1,12 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FiMic, FiMicOff, FiSend, FiX } from 'react-icons/fi';
+import { useI18n } from '../../context/I18nContext';
+import { getAgentBundle } from '../../i18n/content/agent/index.js';
 import styles from './VoiceSearchAgent.module.css';
-
-const STATUS_LABELS = {
-  idle: 'Escribime o usá el micrófono',
-  listening: 'Escuchando…',
-  thinking: 'Buscando lo mejor para vos…',
-};
 
 export function VoiceSearchAgent({
   status = 'idle',
@@ -18,10 +14,18 @@ export function VoiceSearchAgent({
   onSuggestion,
   onSendMessage,
 }) {
+  const { language } = useI18n();
+  const bundle = useMemo(() => getAgentBundle(language), [language]);
   const [draft, setDraft] = useState('');
   const isListening = status === 'listening';
   const isThinking = status === 'thinking';
   const isActive = isListening || isThinking;
+
+  const statusLabels = {
+    idle: bundle.statusIdle,
+    listening: bundle.statusListening,
+    thinking: bundle.statusThinking,
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -32,11 +36,11 @@ export function VoiceSearchAgent({
   };
 
   return (
-    <section className={styles.panel} aria-label="Asistente Moovi">
+    <section className={styles.panel} aria-label={bundle.panelAria}>
       <div className={styles.header}>
         <div className={styles.agentMeta}>
-          <span className={styles.badge}>Agente Moovi</span>
-          <p className={styles.status}>{STATUS_LABELS[status] ?? STATUS_LABELS.idle}</p>
+          <span className={styles.badge}>Moovi</span>
+          <p className={styles.status}>{statusLabels[status] ?? statusLabels.idle}</p>
         </div>
         <div
           className={`${styles.orbWrap} ${isActive ? styles.orbActive : ''}`}
@@ -50,7 +54,7 @@ export function VoiceSearchAgent({
           type="button"
           className={styles.closeBtn}
           onClick={onClose}
-          aria-label="Cerrar asistente"
+          aria-label={bundle.closeAria}
         >
           <FiX aria-hidden />
         </button>
@@ -70,7 +74,7 @@ export function VoiceSearchAgent({
         </p>
       )}
 
-      <ul className={styles.chat} aria-label="Conversación con el agente">
+      <ul className={styles.chat} aria-label={bundle.chatAria}>
         {messages.map((msg, index) => (
           <li
             key={`${msg.role}-${index}`}
@@ -84,7 +88,7 @@ export function VoiceSearchAgent({
 
       {suggestions.length > 0 && status === 'idle' && (
         <div className={styles.suggestions}>
-          <p className={styles.suggestionsLabel}>Sugerencias</p>
+          <p className={styles.suggestionsLabel}>{bundle.suggestionsLabel}</p>
           <div className={styles.chips}>
             {suggestions.map((item) => (
               <button
@@ -104,11 +108,11 @@ export function VoiceSearchAgent({
         <input
           type="text"
           className={styles.composerInput}
-          placeholder="Escribile a Moovi…"
+          placeholder={bundle.placeholder}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           disabled={isThinking}
-          aria-label="Mensaje para el agente"
+          aria-label={bundle.messageAria}
         />
         <button
           type="button"
@@ -116,7 +120,7 @@ export function VoiceSearchAgent({
           onClick={onListen}
           disabled={isThinking}
           aria-pressed={isListening}
-          aria-label={isListening ? 'Detener escucha' : 'Hablar con el agente'}
+          aria-label={isListening ? bundle.micStop : bundle.micStart}
         >
           {isListening ? <FiMicOff aria-hidden /> : <FiMic aria-hidden />}
         </button>
@@ -124,7 +128,7 @@ export function VoiceSearchAgent({
           type="submit"
           className={styles.composerSend}
           disabled={!draft.trim() || isThinking}
-          aria-label="Enviar mensaje"
+          aria-label={bundle.sendAria}
         >
           <FiSend aria-hidden />
         </button>
